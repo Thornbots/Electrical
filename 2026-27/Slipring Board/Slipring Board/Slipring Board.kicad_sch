@@ -3399,7 +3399,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Fuse:Fuseholder_Keystone_3555-2"
+		(property "Footprint" "Fuse:Fuseholder_Keystone_3555-2-22.5mm"
 			(at 132.08 94.488 90)
 			(hide yes)
 			(show_name no)
@@ -3648,7 +3648,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Fuse:Fuseholder_Keystone_3555-2"
+		(property "Footprint" "Fuse:Fuseholder_Keystone_3555-2-22.5mm"
 			(at 130.81 97.028 90)
 			(hide yes)
 			(show_name no)
@@ -3893,7 +3893,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Fuse:Fuseholder_Keystone_3555-2"
+		(property "Footprint" "Fuse:Fuseholder_Keystone_3555-2-22.5mm"
 			(at 130.81 107.188 90)
 			(hide yes)
 			(show_name no)
