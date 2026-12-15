@@ -548,7 +548,7 @@
       "plot": "gerber/",
       "pos_files": "",
       "specctra_dsn": "",
-      "step": "",
+      "step": "Slipring Board.step",
       "svg": "",
       "vrml": ""
     },
@@ -692,7 +692,7 @@
         "uuid": "99d192ce-df7e-425b-b02d-c6e2bb2c6fc8"
       }
     ],
-    "used_designators": "J7,J9-11",
+    "used_designators": "J7,J9-11,F2-3",
     "variants": []
   },
   "sheets": [
