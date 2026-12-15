@@ -39,5 +39,7 @@ void setupSPI()
     bi_decl(bi_1pin_with_name(SPI0_RX, "SPI CS"));
     bi_decl(bi_1pin_with_name(SPI1_RX, "SPI CS"));
 
+    
+
 
 }
