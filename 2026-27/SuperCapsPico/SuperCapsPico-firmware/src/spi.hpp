@@ -38,8 +38,17 @@ void setupSPI()
     // Make the CS pin available to picotool
     bi_decl(bi_1pin_with_name(SPI0_RX, "SPI CS"));
     bi_decl(bi_1pin_with_name(SPI1_RX, "SPI CS"));
+}
 
-    
 
+
+void SPIsend()
+{
+
+}
+
+
+void SPIreceive()
+{
 
 }

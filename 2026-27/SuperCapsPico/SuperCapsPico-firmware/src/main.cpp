@@ -9,6 +9,8 @@
 #include "spi.hpp"
 #include "ADS8317.hpp"
 
+
+// Pinout Definitions
 #define SPI0_RX 16
 #define SPI0_CSN 17
 #define SPI0_SCK 18
