@@ -1,0 +1,25 @@
+# Hashes of file build rules.
+7d2e1a5186b620e2f4abaac1c45debb5 CMakeFiles/ELF2UF2Build
+c2897a8db8e18172b6e3dc0ba6770dae CMakeFiles/ELF2UF2Build-complete
+5bb221a6f2b3697097e695388bd89ce3 CMakeFiles/PioasmBuild-complete
+332cc64d525cc037863ebe90af31ed5b elf2uf2/src/ELF2UF2Build-stamp/ELF2UF2Build-build
+5aa05312ddf11104b5662358dd06bfa2 elf2uf2/src/ELF2UF2Build-stamp/ELF2UF2Build-configure
+98d52f97f6c86a4fdd98e1282364b98c elf2uf2/src/ELF2UF2Build-stamp/ELF2UF2Build-download
+f059b2d5ec7122ef89248c540d89907d elf2uf2/src/ELF2UF2Build-stamp/ELF2UF2Build-install
+bf19d023189d00bfa6605fb09d295b9b elf2uf2/src/ELF2UF2Build-stamp/ELF2UF2Build-mkdir
+d835498915e3b036cf234db408ceba47 elf2uf2/src/ELF2UF2Build-stamp/ELF2UF2Build-patch
+b30a9f4d9fc717a228df467785e7bbed elf2uf2/src/ELF2UF2Build-stamp/ELF2UF2Build-update
+02aecc8192eec038e6259838e83bd73d hsync.pio.h
+60cb5af30fa87fe13756b7401aff6aa3 pico-sdk/src/rp2_common/boot_stage2/CMakeFiles/bs2_default_bin
+60cb5af30fa87fe13756b7401aff6aa3 pico-sdk/src/rp2_common/boot_stage2/CMakeFiles/bs2_default_padded_checksummed_asm
+6427ffb86cf857f4d47b6f03e9599410 pico-sdk/src/rp2_common/boot_stage2/bs2_default.bin
+71c448e4727ba6ed82deaf8db5c76e36 pico-sdk/src/rp2_common/boot_stage2/bs2_default_padded_checksummed.S
+eb2c87fb4eedd3a8e02eb4f21faf5469 pioasm/src/PioasmBuild-stamp/PioasmBuild-configure
+b3a8dbf53e454b820c7fb49ce39193f4 pioasm/src/PioasmBuild-stamp/PioasmBuild-download
+8418138dc366a5617588d78c3abb1b8c pioasm/src/PioasmBuild-stamp/PioasmBuild-install
+fae9ea86cb9a4b1babe084943e060217 pioasm/src/PioasmBuild-stamp/PioasmBuild-mkdir
+367e5a927fe493c95c24043297ab6012 pioasm/src/PioasmBuild-stamp/PioasmBuild-patch
+931fca89ae7c0eb404972481a4661943 pioasm/src/PioasmBuild-stamp/PioasmBuild-update
+7f5c7a3224c44cb468525d4323542821 rgb.pio.h
+b4b2c08ee2e7e14015e9a937e21f245b rgb2.pio.h
+9ab53500ee74145f95edeaa232b29bae vsync.pio.h

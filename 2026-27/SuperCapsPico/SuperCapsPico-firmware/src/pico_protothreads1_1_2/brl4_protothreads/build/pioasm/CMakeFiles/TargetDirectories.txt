@@ -1,0 +1,3 @@
+C:/Users/brl4/Documents/Pico/brl4_protothreads/build/pioasm/CMakeFiles/pioasm.dir
+C:/Users/brl4/Documents/Pico/brl4_protothreads/build/pioasm/CMakeFiles/edit_cache.dir
+C:/Users/brl4/Documents/Pico/brl4_protothreads/build/pioasm/CMakeFiles/rebuild_cache.dir
