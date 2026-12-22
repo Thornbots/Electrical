@@ -27,52 +27,46 @@
 
 
 
+// SPI DMA interfaces for ADS8137 Objects
+SPI_DMA dma0{spi0, SPI0_RX, SPI0_CSN, SPI0_SCK, SPI0_TX};
+SPI_DMA dma1{spi1, SPI1_RX, SPI1_CSN, SPI1_SCK, SPI1_TX};
 
 
+// External Analog - Digital Converters
+ADS8317 adc0{dma0, 2.5};
+ADS8317 adc1{dma1, 2.5};
 
 
 int main() {
     stdio_init_all(); // Intitialize Serial Out (UART)
+
     setupSPI(); 
-
-    SPI_DMA dma1(spi0, SPI0_RX, SPI0_CSN, SPI0_SCK, SPI0_TX);
-    SPI_DMA dma2(spi1, SPI1_RX, SPI1_CSN, SPI1_SCK, SPI1_TX);
-    
+    setupInteruptsSPI();
+}
 
 
 
 
 
-    
-
-    
-    
 
 
-    printf("Starting DMAs...\n");
-    // start them exactly simultaneously to avoid races (in extreme cases the FIFO could overflow)
-    dma_start_channel_mask((1u << dma_tx) | (1u << dma_rx));
-    printf("Wait for RX complete...\n");
-    dma_channel_wait_for_finish_blocking(dma_rx);
-    if (dma_channel_is_busy(dma_tx)) {
-        panic("RX completed before TX");
-    }
+// Manual SPI interupts
+// (Due to expected function type, the interupt has to be pointing to a function outside the class structue)
+void setupInteruptsSPI(){
+    // SPI-0 RX Interupt 
+    irq_set_exclusive_handler(SPI0_IRQ, SPI0_Interupt);
+    irq_set_enabled(SPI0_IRQ, true);
+
+    // SPI-1 RX Interupt
+    irq_set_exclusive_handler(SPI1_IRQ, SPI1_Interupt);
+    irq_set_enabled(SPI1_IRQ, true);
+}
 
 
+void SPI0_Interupt(){
+    dma0.handleRX();
+}
 
-
-    printf("Done. Checking...");
-    for (uint i = 0; i < TEST_SIZE; ++i) {
-        if (rxbuf[i] != txbuf[i]) {
-            panic("Mismatch at %d/%d: expected %02x, got %02x",
-                  i, TEST_SIZE, txbuf[i], rxbuf[i]
-            );
-        }
-    }
-
-    
-
-    printf("All good\n");
-
-    return 0;
+void SPI1_Interupt(){
+    dma1.handleRX();
 }

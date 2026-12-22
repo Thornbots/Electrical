@@ -7,8 +7,10 @@
 #include "pico/binary_info.h"
 
 
+#include "hardware/irq.h"
 #include "hardware/spi.h"
 #include "hardware/dma.h"
+
 
 
 // RPI PICO SPI pinouts
@@ -25,43 +27,65 @@
 
 
 
+#define Debug // Enable Debug Printing
+#define DEFAULT_SIZE 1024 // Default RX and TX transfer sizes 
 
-#define TEST_SIZE 1024
 
 
 
+// SPI DMA Code Example
+// https://github.com/raspberrypi/pico-examples/blob/master/spi/spi_dma/spi_dma.c
 
 
 
 class SPI_DMA
 {
+
 private:
-    const int dmaChannel = dma_claim_unused_channel(true); 
-    spi_inst_t* spiChannel = spi0;
+
+// SPI vars
+spi_inst_t* spiChannel = spi0;
+static int8_t *rxbuf;
+static int8_t *txbuf;
+
+int rx;
+int csn;
+int sck;
+int tx;
+
+
+
+// Grab some unused DMA channels
+const int dma_tx = dma_claim_unused_channel(true);
+const int dma_rx = dma_claim_unused_channel(true);
+
+dma_channel_config dma_tx_conf = dma_channel_get_default_config(dma_tx); // dma channe
+dma_channel_config dma_rx_conf = dma_channel_get_default_config(dma_rx); // dma channe
+
+
     
-
-    // Grab some unused dma channels
-    const int dma_tx = dma_claim_unused_channel(true);
-    const int dma_rx = dma_claim_unused_channel(true);
-
-
-    int rx;
-    int csn;
-    int sck;
-    int tx;
-
-
 
 public:
-    SPI_DMA(spi_inst_t* spiChannel, int rx, int csn, int sck, int tx);
-   
-    ~SPI_DMA();
+
+SPI_DMA(spi_inst_t* spiChannel, int rx, int csn, int sck, int tx);
+~SPI_DMA();
 
 
-    // Set SPI send to loopback to DMA receive for testing
-    void setLoopback();
-    
+// Set SPI send to loopback to DMA receive for testing
+void setLoopback();
+
+// Copy incoming SPI data to buffer
+void handleRX(); 
+
+
+// DMA configuration
+void setTransferBufferSize(int bits);
+void setReceivingBufferSize(int bits);
+
+
 };
+
+
 
 
 
@@ -69,15 +93,19 @@ public:
 // Constructor
 SPI_DMA::SPI_DMA(spi_inst_t* spiChannel, int rx, int csn, int sck, int tx): spiChannel(spiChannel), rx(rx), csn(csn), sck(sck), tx(tx)
 {
-    printf("Configure TX DMA for spiChannel: "); printf((spiChannel == spi0 ? "spi0 \n" : "spi1 \n"));
+    rxbuf = new int8_t[DEFAULT_SIZE];
+    txbuf = new int8_t[DEFAULT_SIZE];
 
-    dma_channel_config c = dma_channel_get_default_config(dma_tx);
-    channel_config_set_transfer_data_size(&c, DMA_SIZE_8);
-    channel_config_set_dreq(&c, spi_get_dreq(spiChannel, true));
-    dma_channel_configure(dma_tx, &c,
+    #ifdef Debug 
+        printf("Configure TX DMA for spiChannel: "); printf((spiChannel == spi0 ? "spi0 \n" : "spi1 \n"));
+    #endif
+
+    channel_config_set_transfer_data_size(&dma_tx_conf, DMA_SIZE_8); // 8 bit transfer size
+    channel_config_set_dreq(&dma_tx_conf, spi_get_dreq(spiChannel, true));
+    dma_channel_configure(dma_tx, &dma_tx_conf,
                         &spi_get_hw(spiChannel)->dr, // write address
                         txbuf, // read address
-                        TEST_SIZE, // element count (each element is of size transfer_data_size)
+                        DEFAULT_SIZE, // number of bits to send
                         false); // don't start yet
 
 
@@ -87,21 +115,21 @@ SPI_DMA::SPI_DMA(spi_inst_t* spiChannel, int rx, int csn, int sck, int tx): spiC
     // We set the inbound DMA to transfer from the SPI receive FIFO to a memory buffer paced by the SPI RX FIFO DREQ
     // We configure the read address to remain unchanged for each element, but the write
     // address to increment (so data is written throughout the buffer)
+    #ifdef Debug 
+        printf("Configure RX DMA for spiChannel: "); printf((spiChannel == spi0 ? "spi0 \n" : "spi1 \n"));
+    #endif
 
-    printf("Configure RX DMA for spiChannel: "); printf((spiChannel == spi0 ? "spi0 \n" : "spi1 \n"));
-    
-    c = dma_channel_get_default_config(dma_rx);
-    channel_config_set_transfer_data_size(&c, DMA_SIZE_8);
-    channel_config_set_dreq(&c, spi_get_dreq(spiChannel, false));
-    channel_config_set_read_increment(&c, false);
-    channel_config_set_write_increment(&c, true);
-    dma_channel_configure(dma_rx, &c,
+    channel_config_set_transfer_data_size(&dma_rx_conf, DMA_SIZE_8); // 8 bit transfer size
+    channel_config_set_dreq(&dma_rx_conf, spi_get_dreq(spiChannel, false));
+    channel_config_set_read_increment(&dma_rx_conf, false);
+    channel_config_set_write_increment(&dma_rx_conf, true);
+    dma_channel_configure(dma_rx, &dma_rx_conf,
                         rxbuf, // write address
                         &spi_get_hw(spiChannel)->dr, // read address
-                        TEST_SIZE, // element count (each element is of size transfer_data_size)
+                        DEFAULT_SIZE, // number of bits to receive
                         false); // don't start yet
+                        
 }
-
 
 
 // Deconstructor
@@ -115,17 +143,21 @@ SPI_DMA::~SPI_DMA()
 
 
 
-// Set SPI out to loop back to spi in for testing
-void SPI_DMA::setLoopback()
-{
-    // SPI Loopback Testing
-    hw_set_bits(&spi_get_hw(spi_default)->cr1, SPI_SSPCR1_LBM_BITS);
+// Hardware Interupt 
+// Copy incoming SPI data to buffer
+void SPI_DMA::handleRX(){
+    #ifdef Debug 
+        printf("Received Data on \n"); printf((spiChannel == spi0 ? "spi0 \n" : "spi1 \n")); 
+    #endif
 
-    static int8_t txbuf[TEST_SIZE];
-    static int8_t rxbuf[TEST_SIZE];
-    for (int i = 0; i < TEST_SIZE; ++i) {
-        txbuf[i] = rand();
+    // start them exactly simultaneously to avoid races (in extreme cases the FIFO could overflow)
+    dma_start_channel_mask((1u << dma_tx) | (1u << dma_rx));
+    printf("Wait for RX complete...\n");
+    dma_channel_wait_for_finish_blocking(dma_rx);
+    if (dma_channel_is_busy(dma_tx)) {
+        panic("RX completed before TX");
     }
+
 }
 
 
@@ -135,9 +167,56 @@ void SPI_DMA::setLoopback()
 
 
 
+// ---------------------------------------------------
+// DMA Interface Configuration Methods 
+// ---------------------------------------------------
+
+// Set SPI out to loop back to spi in for testing
+void SPI_DMA::setLoopback()
+{
+    // SPI Loopback Testing
+    hw_set_bits(&spi_get_hw(spi_default)->cr1, SPI_SSPCR1_LBM_BITS);
+
+
+    for (int i = 0; i < DEFAULT_SIZE; ++i) {
+        txbuf[i] = rand();
+    }
+}
 
 
 
+// update buffer size and DMA config to the new transfer size
+void SPI_DMA::setTransferBufferSize(int bits){
+    txbuf = new int8_t[bits];
+
+    dma_channel_configure(dma_tx, &dma_tx_conf,
+                        &spi_get_hw(spiChannel)->dr, // write address
+                        txbuf, // read address
+                        bits, // number of bits to send
+                        false); // don't start yet
+}
+
+
+// update buffer size and DMA config to the new receiving size
+void SPI_DMA::setReceivingBufferSize(int bits){
+    rxbuf = new int8_t[bits];
+
+    dma_channel_configure(dma_rx, &dma_rx_conf,
+                        rxbuf, // write address
+                        &spi_get_hw(spiChannel)->dr, // read address
+                        bits, // number of bits to receive
+                        false); // don't start yet
+}
+
+
+
+
+
+
+
+// ---------------------------------------------------
+// SPI interface setup
+// ---------------------------------------------------
 
 // Setup RPI pico SPI pinouts
 void setupSPI()
@@ -175,4 +254,6 @@ void setupSPI()
     bi_decl(bi_1pin_with_name(SPI0_RX, "SPI CS"));
     bi_decl(bi_1pin_with_name(SPI1_RX, "SPI CS"));
 }
+
+
 
