@@ -10,20 +10,9 @@
 
 
 #include "spi_dma.hpp"
-#include "ADS8317.hpp"
+#include "ADS8684/ADS868X.h"
 
 
-
-// Pinout Definitions
-// #define SPI0_RX 16
-// #define SPI0_CSN 17
-// #define SPI0_SCK 18
-// #define SPI0_TX 19
-
-// #define SPI1_RX 13
-// #define SPI1_CSN 14
-// #define SPI1_SCK 15
-// #define SPI1_TX 16
 
 
 
@@ -33,8 +22,11 @@ SPI_DMA dma1{spi1, SPI1_RX, SPI1_CSN, SPI1_SCK, SPI1_TX};
 
 
 // External Analog - Digital Converters
-ADS8317 adc0{dma0, 2.5};
-ADS8317 adc1{dma1, 2.5};
+//ADS868X(SPI_DMA dma, uint8_t cs_pin, Ranges range, References reference, double referenceVoltage);
+ads868x::ADS868X adc0 (dma0, SPI0_CSN, ads868x::pm3Vref, ads868x::External, 2.4);
+ads868x::ADS868X adc1 (dma1, SPI1_CSN, ads868x::pm3Vref, ads868x::External, 2.4);
+
+
 
 
 int main() {

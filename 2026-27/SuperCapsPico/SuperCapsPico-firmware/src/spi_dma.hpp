@@ -1,5 +1,5 @@
 #pragma once
-
+#include <Arduino.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,7 +28,7 @@
 
 
 #define Debug // Enable Debug Printing
-#define DEFAULT_SIZE 1024 // Default RX and TX transfer sizes 
+#define DEFAULT_SIZE 16 // Default RX and TX transfer sizes 
 
 
 
@@ -45,9 +45,9 @@ private:
 
 // SPI vars
 spi_inst_t* spiChannel = spi0;
-static int8_t *rxbuf;
-static int8_t *txbuf;
 
+
+// Pins
 int rx;
 int csn;
 int sck;
@@ -58,14 +58,21 @@ int tx;
 // Grab some unused DMA channels
 const int dma_tx = dma_claim_unused_channel(true);
 const int dma_rx = dma_claim_unused_channel(true);
-
 dma_channel_config dma_tx_conf = dma_channel_get_default_config(dma_tx); // dma channe
 dma_channel_config dma_rx_conf = dma_channel_get_default_config(dma_rx); // dma channe
 
-
+// Transfer size for DMA
+int rxBits = DEFAULT_SIZE;
+int txBits = DEFAULT_SIZE;
     
 
+
+
 public:
+
+static uint8_t *rxbuf; // Allocated Memory Buffer for receiving data 
+// (tx buffer is provided by code that generates the message)
+
 
 SPI_DMA(spi_inst_t* spiChannel, int rx, int csn, int sck, int tx);
 ~SPI_DMA();
@@ -76,6 +83,7 @@ void setLoopback();
 
 // Copy incoming SPI data to buffer
 void handleRX(); 
+void sendData(uint8_t* buffer);
 
 
 // DMA configuration
@@ -93,18 +101,18 @@ void setReceivingBufferSize(int bits);
 // Constructor
 SPI_DMA::SPI_DMA(spi_inst_t* spiChannel, int rx, int csn, int sck, int tx): spiChannel(spiChannel), rx(rx), csn(csn), sck(sck), tx(tx)
 {
-    rxbuf = new int8_t[DEFAULT_SIZE];
-    txbuf = new int8_t[DEFAULT_SIZE];
+    rxbuf = new uint8_t[DEFAULT_SIZE];
 
     #ifdef Debug 
         printf("Configure TX DMA for spiChannel: "); printf((spiChannel == spi0 ? "spi0 \n" : "spi1 \n"));
     #endif
 
+    // Configure the TX DMA interface (buffer is null, buffer is set by sendData() function)
     channel_config_set_transfer_data_size(&dma_tx_conf, DMA_SIZE_8); // 8 bit transfer size
     channel_config_set_dreq(&dma_tx_conf, spi_get_dreq(spiChannel, true));
     dma_channel_configure(dma_tx, &dma_tx_conf,
                         &spi_get_hw(spiChannel)->dr, // write address
-                        txbuf, // read address
+                        nullptr, // read address
                         DEFAULT_SIZE, // number of bits to send
                         false); // don't start yet
 
@@ -132,6 +140,9 @@ SPI_DMA::SPI_DMA(spi_inst_t* spiChannel, int rx, int csn, int sck, int tx): spiC
 }
 
 
+
+
+
 // Deconstructor
 SPI_DMA::~SPI_DMA()
 {
@@ -143,22 +154,9 @@ SPI_DMA::~SPI_DMA()
 
 
 
-// Hardware Interupt 
-// Copy incoming SPI data to buffer
-void SPI_DMA::handleRX(){
-    #ifdef Debug 
-        printf("Received Data on \n"); printf((spiChannel == spi0 ? "spi0 \n" : "spi1 \n")); 
-    #endif
 
-    // start them exactly simultaneously to avoid races (in extreme cases the FIFO could overflow)
-    dma_start_channel_mask((1u << dma_tx) | (1u << dma_rx));
-    printf("Wait for RX complete...\n");
-    dma_channel_wait_for_finish_blocking(dma_rx);
-    if (dma_channel_is_busy(dma_tx)) {
-        panic("RX completed before TX");
-    }
 
-}
+
 
 
 
@@ -176,30 +174,22 @@ void SPI_DMA::setLoopback()
 {
     // SPI Loopback Testing
     hw_set_bits(&spi_get_hw(spi_default)->cr1, SPI_SSPCR1_LBM_BITS);
-
-
-    for (int i = 0; i < DEFAULT_SIZE; ++i) {
-        txbuf[i] = rand();
-    }
 }
 
 
 
 // update buffer size and DMA config to the new transfer size
 void SPI_DMA::setTransferBufferSize(int bits){
-    txbuf = new int8_t[bits];
+    txBits = bits;
 
-    dma_channel_configure(dma_tx, &dma_tx_conf,
-                        &spi_get_hw(spiChannel)->dr, // write address
-                        txbuf, // read address
-                        bits, // number of bits to send
-                        false); // don't start yet
+    // Bits to tranfer updates the dma_channel_configure on running the sendData function 
 }
 
 
 // update buffer size and DMA config to the new receiving size
 void SPI_DMA::setReceivingBufferSize(int bits){
-    rxbuf = new int8_t[bits];
+    rxBits = bits;
+    rxbuf = new uint8_t[bits];
 
     dma_channel_configure(dma_rx, &dma_rx_conf,
                         rxbuf, // write address
@@ -207,6 +197,72 @@ void SPI_DMA::setReceivingBufferSize(int bits){
                         bits, // number of bits to receive
                         false); // don't start yet
 }
+
+
+
+
+
+
+
+
+// ---------------------------------------------------
+// Send and Receive Data
+// ---------------------------------------------------
+
+//dma_start_channel_mask((1u << dma_tx) | (1u << dma_rx));
+
+
+// Hardware Interupt 
+// Copy incoming SPI data to buffer
+void SPI_DMA::handleRX(){
+    #ifdef Debug 
+        printf("Received Data on \n"); printf((spiChannel == spi0 ? "spi0 \n" : "spi1 \n")); 
+    #endif
+
+    // Copy Data to Receiving Buffer (rxbuff) w/ DMA
+    dma_start_channel_mask((1u << dma_rx));
+    printf("Wait for RX complete...\n");
+    
+
+    #ifdef Debug 
+        dma_channel_wait_for_finish_blocking(dma_rx);
+        printf("Data finished being received! \n");  
+    #endif
+
+}
+
+
+
+void SPI_DMA::sendData(uint8_t* buffer)
+{
+
+    // Update DMA to use transfer buffer
+    dma_channel_configure(dma_tx, &dma_tx_conf,
+                            &spi_get_hw(spiChannel)->dr, // write address
+                            buffer, // read address
+                            txBits, // number of bits to send
+                            false); // don't start yet
+
+
+
+    // Copy Data to SPI w/ DMA
+    dma_start_channel_mask((1u << dma_tx));
+    dma_channel_wait_for_finish_blocking(dma_tx);
+
+    #ifdef Debug 
+        printf("Finished Sending Data on \n"); printf((spiChannel == spi0 ? "spi0 \n" : "spi1 \n")); 
+    #endif
+}
+
+
+
+
+
+
+
+
+
+
 
 
 
