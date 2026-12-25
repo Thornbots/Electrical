@@ -1,7 +1,12 @@
+// Standard Libraries
+#include <Arduino.h>
 #include <stdio.h>
 #include <stdlib.h>
 
+// Protothreads
+#include <pico_protothreads1_1_2/brl4_protothreads/pt_cornell_rp2040_v1_1_2.h>
 
+// RPI PICO libraries
 #include "pico-sdk-2.3.1/src/host/pico_stdio/include/pico/stdio.h"
 #include "pico/stdlib.h"
 #include "pico/binary_info.h"
@@ -9,8 +14,9 @@
 #include "hardware/dma.h"
 
 
+// Custom Libraries
 #include "spi_dma.hpp"
-#include "ADS8684/ADS868X.h"
+#include "ADS8684/ADS868X.h" // Modified Opensource Library
 
 
 
@@ -34,8 +40,16 @@ int main() {
 
     setupSPI(); 
     setupInteruptsSPI();
+
+
+    adc0.updateADC();
+    adc1.updateADC();
 }
 
+
+// IMPORTANT AHAAHAHHA
+// Check the datasheet for the default address, use that and configure any prefered address of the SPI interface
+// or nothing will get received by the ADC
 
 
 
@@ -53,6 +67,7 @@ void setupInteruptsSPI(){
     irq_set_exclusive_handler(SPI1_IRQ, SPI1_Interupt);
     irq_set_enabled(SPI1_IRQ, true);
 }
+
 
 
 void SPI0_Interupt(){

@@ -1,4 +1,18 @@
 
+# Channel Sequencing Modes
+![alt text](ChannelSequencingModes.png)
+
+# Enabling auto scan ADC channel sequencing
+![alt text](auto-rst-mode.png)
+
+# Manual Channel Selection 
+![alt text](image-3.png)
+
+# Auto Scan Channel Sequencing
+![alt text](autoscansequencing.png)
+
+
+
 
 
 # Write Cycle Command
@@ -10,7 +24,6 @@
 
 # Register Map
 ![alt text](image-2.png)
-
 
 
 

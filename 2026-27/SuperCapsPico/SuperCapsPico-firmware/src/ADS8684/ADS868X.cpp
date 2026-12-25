@@ -2,6 +2,12 @@
 #include "math.h"
 #include "../spi_dma.hpp"
 
+
+// Protothreads
+#include <pico_protothreads1_1_2/brl4_protothreads/pt_cornell_rp2040_v1_1_2.h>
+
+
+
 using namespace ads868x;
 
 // Main constructor
@@ -31,23 +37,22 @@ ADS868X::ADS868X(SPI_DMA dma, uint8_t cs_pin, Ranges range, References reference
 
     // Set the ADS to the requested range and reference
     uint16_t command = range | reference;
-    uint16_t got = 0;
 
     do
     {
         sendCommand(Commands::WRITE, Registers::RANGE_SEL_REG_7_0, command);
         delay(10); // Delay to ensure the command is processed
         sendCommand(Commands::READ_HWORD, Registers::RANGE_SEL_REG_7_0, 0x0000);
-        got = sendCommand(Commands::NOP, Registers::NO_OP_REG, 0x0000);
+        sendCommand(Commands::NOP, Registers::NO_OP_REG, 0x0000);
         delay(10);
-    } while (got != command);
+    } while (command != response);
 
     sendCommand(Commands::NOP, Registers::NO_OP_REG, 0x0000);
 }
 
 
 // Send a command to the ADC
-uint16_t ADS868X::sendCommand(Commands command, Registers address, uint16_t data)
+void ADS868X::sendCommand(Commands command, Registers address, uint16_t data)
 {
     // selectADC();
 
@@ -63,25 +68,44 @@ uint16_t ADS868X::sendCommand(Commands command, Registers address, uint16_t data
     
     dma.sendData(buff);
 
+
+    // Data only received back when reading sensor values
+    // Only use blocking and protothreads on reading ADC
+    // Use SPI callback to trigger receive ADC
+
+
+
+    // dma_channel_wait_for_finish_blocking(dma.dma_rx);
     // deselectADC();
 
     // Return the received data
-    return ((buff[0] << 8) | buff[1]);
+    // return ((dma.rxbuf[1] << 8) | dma.rxbuf[0]);
 }
 
 
 // Read plain ADC value (16-bit)
-uint16_t ADS868X::readPlainADC()
+static struct pt readADC_pt;
+int ADS868X::updateADC()
 {
-    return sendCommand(Commands::NOP, Registers::NO_OP_REG, 0x0000);
+    sendCommand(Commands::NOP, Registers::NO_OP_REG, 0x0000);
+    
+    PT_BEGIN(&readADC_pt);
+
+    PT_WAIT_UNTIL(&readADC_pt, !dma_channel_is_busy(dma.dma_rx)); // wait until data is being received
+    PT_WAIT_UNTIL(&readADC_pt, dma_channel_is_busy(dma.dma_rx)); // wait until data is finished being received
+
+
+    response = ((dma.rxbuf[1] << 8) | dma.rxbuf[0]);
+    calculateADC(response);
+    PT_END(&readADC_pt); 
 }
 
 
 // Read ADC value and convert it to voltage
-double ADS868X::readADC()
+double ADS868X::calculateADC(uint16_t buffer)
 {
     
-    double val = static_cast<double>(readPlainADC());
+    double val = static_cast<double>(buffer);
     double scalefactor = 0.0;
 
     // Calculate scale factor based on range
@@ -134,9 +158,24 @@ double ADS868X::readADC()
     }
 
     // Return the scaled value
-    return val * scalefactor;
+    voltage = val * scalefactor;
+    return voltage;
 }
 
+
+
+// Channel selection
+// ------------------------------------------------------------------------
+
+//  In manual mode (MAN_Ch_n), the channel is selected for every sample via a register write
+// void ADS868X::selectChannel(uint8_t channel){
+//     sendCommand(Commands::WRITE_MSBYTE, Registers::RANGE_SEL_REG_7_0 );
+// }
+
+
+void ADS868X::enableAutoSequencing(){
+    sendCommand(Commands::WRITE_MSBYTE, Registers::AUTOSEQUENCING,  0x11111111);
+}
 
 
 

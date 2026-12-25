@@ -9,6 +9,7 @@ namespace ads868x
     enum struct Registers : uint8_t
     {
         NO_OP_REG = 0x00,           // No operation Register
+        AUTOSEQUENCING = 0x01,      // Automatic adc pin channel Sequencing config (accending order)
         DEVICE_ID_REG_23_16 = 0x02, // Device ID
         RST_PWCTRL_REG_7_0 = 0x04,  // Reset and power control
         RST_PWCTRL_REG_15_8 = 0x05,
@@ -58,29 +59,55 @@ namespace ads868x
         p125Vref = 0x000B    // 1.25*Vref
     };
 
+    // ADC input channels
+    enum Channels
+    {
+        channel0 = 0x11000000,  
+        channel1 = 0x11000100,  
+        channel2 = 0x11001000,  
+        channel3 = 0x11001100,  
+        channel4 = 0x11010000,
+        channel5 = 0x11010100,    
+        channel6 = 0x11011100,    
+        channel7 = 0x11011100,    
+    };
+
     const float internalReferenceVoltage = 4.096; // Internal reference value
 
     class ADS868X
     {
     public:
+        uint16_t response;
+        double voltage;
+
+
+
         // Constructor: Initializes with Chip Select pin, Range, Reference, and Reference Voltage
         ADS868X(SPI_DMA dma, uint8_t cs_pin, Ranges range, References reference, double referenceVoltage);
 
         // Send a generic command
-        uint16_t sendCommand(Commands command, Registers address, uint16_t data);
+        void sendCommand(Commands command, Registers address, uint16_t data);
+
+        // Channel selection
+        void selectChannel(int channel); // Manually selecting channels
+        void enableAutoSequencing(uint8_t channel);
+        // void enableChannel(uint8_t channel);
+
 
         // Read plain value from ADC
-        uint16_t readPlainADC();
+        int updateADC();
 
         // Read ADC value and convert to voltage
-        double readADC();
+        double calculateADC(uint16_t buffer);
 
     private:
         uint8_t cs_pin;
         References reference;
         Ranges range;
         double referenceVoltage;
+
         SPI_DMA dma;
+        
 
         // Select the ADC by pulling CS low
         void selectADC();

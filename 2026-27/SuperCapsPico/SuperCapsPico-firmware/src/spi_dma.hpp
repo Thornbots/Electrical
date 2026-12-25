@@ -55,9 +55,7 @@ int tx;
 
 
 
-// Grab some unused DMA channels
-const int dma_tx = dma_claim_unused_channel(true);
-const int dma_rx = dma_claim_unused_channel(true);
+// DMA Interface Configs
 dma_channel_config dma_tx_conf = dma_channel_get_default_config(dma_tx); // dma channe
 dma_channel_config dma_rx_conf = dma_channel_get_default_config(dma_rx); // dma channe
 
@@ -68,7 +66,12 @@ int txBits = DEFAULT_SIZE;
 
 
 
+
+
 public:
+// Grab some unused DMA channels
+const int dma_tx = dma_claim_unused_channel(true);
+const int dma_rx = dma_claim_unused_channel(true);
 
 static uint8_t *rxbuf; // Allocated Memory Buffer for receiving data 
 // (tx buffer is provided by code that generates the message)
@@ -78,12 +81,14 @@ SPI_DMA(spi_inst_t* spiChannel, int rx, int csn, int sck, int tx);
 ~SPI_DMA();
 
 
+
+
 // Set SPI send to loopback to DMA receive for testing
 void setLoopback();
 
 // Copy incoming SPI data to buffer
 void handleRX(); 
-void sendData(uint8_t* buffer);
+int sendData(uint8_t* buffer);
 
 
 // DMA configuration
@@ -91,7 +96,14 @@ void setTransferBufferSize(int bits);
 void setReceivingBufferSize(int bits);
 
 
+// Set CSN pin status for sending data
+void selectADC();
+void deselectADC();
+
 };
+
+
+
 
 
 
@@ -216,25 +228,36 @@ void SPI_DMA::setReceivingBufferSize(int bits){
 // Copy incoming SPI data to buffer
 void SPI_DMA::handleRX(){
     #ifdef Debug 
-        printf("Received Data on \n"); printf((spiChannel == spi0 ? "spi0 \n" : "spi1 \n")); 
+        printf("Received Data on  "); printf((spiChannel == spi0 ? "spi0 \n" : "spi1 \n")); 
     #endif
+
 
     // Copy Data to Receiving Buffer (rxbuff) w/ DMA
     dma_start_channel_mask((1u << dma_rx));
-    printf("Wait for RX complete...\n");
     
+
 
     #ifdef Debug 
         dma_channel_wait_for_finish_blocking(dma_rx);
         printf("Data finished being received! \n");  
     #endif
-
 }
 
 
-
-void SPI_DMA::sendData(uint8_t* buffer)
+static struct pt tx_pt;
+int SPI_DMA::sendData(uint8_t* buffer)
 {
+    PT_BEGIN(&tx_pt);
+
+    #ifdef Debug 
+    if (dma_channel_is_busy(dma_tx))
+    {printf("Data already sending on: "); printf((spiChannel == spi0 ? "spi0 \n" : "spi1 \n"));}
+    #endif
+
+
+    // Select ADC (csn pin)
+    selectADC();
+
 
     // Update DMA to use transfer buffer
     dma_channel_configure(dma_tx, &dma_tx_conf,
@@ -244,17 +267,41 @@ void SPI_DMA::sendData(uint8_t* buffer)
                             false); // don't start yet
 
 
-
     // Copy Data to SPI w/ DMA
     dma_start_channel_mask((1u << dma_tx));
-    dma_channel_wait_for_finish_blocking(dma_tx);
+    PT_WAIT_UNTIL(&tx_pt, !dma_channel_is_busy(dma_tx));
+
+
+    // Deselect ADC (csn pin)
+    deselectADC();
+
+
 
     #ifdef Debug 
-        printf("Finished Sending Data on \n"); printf((spiChannel == spi0 ? "spi0 \n" : "spi1 \n")); 
+        printf("Finished Sending Data on  "); printf((spiChannel == spi0 ? "spi0 \n" : "spi1 \n")); 
     #endif
+
+
+    PT_END(&tx_pt);
 }
 
 
+
+
+// Select the ADC by pulling CS low
+void SPI_DMA::selectADC()
+{
+    digitalWrite(csn, LOW);
+}
+
+
+
+
+// Deselect the ADC by pulling CS high
+void SPI_DMA::deselectADC()
+{
+    digitalWrite(csn, HIGH);
+}
 
 
 
