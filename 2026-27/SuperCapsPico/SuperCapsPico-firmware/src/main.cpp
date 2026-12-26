@@ -35,21 +35,36 @@ ads868x::ADS868X adc1 (dma1, SPI1_CSN, ads868x::pm3Vref, ads868x::External, 2.4)
 
 
 
+
+
 int main() {
     stdio_init_all(); // Intitialize Serial Out (UART)
-
     setupSPI(); 
     setupInteruptsSPI();
 
 
+    // Enable auto sequencing on all pins
+    adc0.enableAutoSequencing(0x11111111); 
+    adc1.enableAutoSequencing(0x11111111); 
+}
+
+
+// IMPORTANT AAAAAAAAHHHHH
+// Check the datasheet for the default address, use that and configure any prefered address of the SPI interface
+// or nothing will get received by the ADC
+
+
+
+
+
+void loop(){
     adc0.updateADC();
     adc1.updateADC();
 }
 
 
-// IMPORTANT AHAAHAHHA
-// Check the datasheet for the default address, use that and configure any prefered address of the SPI interface
-// or nothing will get received by the ADC
+
+
 
 
 

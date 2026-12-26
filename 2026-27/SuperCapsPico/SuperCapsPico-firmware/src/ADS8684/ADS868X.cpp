@@ -52,9 +52,14 @@ ADS868X::ADS868X(SPI_DMA dma, uint8_t cs_pin, Ranges range, References reference
 
 
 // Send a command to the ADC
-void ADS868X::sendCommand(Commands command, Registers address, uint16_t data)
+static struct pt send_pt;
+int ADS868X::sendCommand(Commands command, Registers address, uint16_t data)
 {
-    // selectADC();
+    PT_BEGIN(&send_pt);
+    
+    if (dma_channel_is_busy(dma.dma_tx))
+    {PT_WAIT_UNTIL(&send_pt, !dma_channel_is_busy(dma.dma_tx));}
+
 
     // Prepare the command buffer
     uint8_t buff[4] = {0};
@@ -63,23 +68,12 @@ void ADS868X::sendCommand(Commands command, Registers address, uint16_t data)
     buff[2] = (data >> 8) & 0xFF;
     buff[3] = data & 0xFF;
 
-    // Transfer the data over SPI
-    // SPI.transfer(buff, sizeof(buff));
+
     
     dma.sendData(buff);
 
 
-    // Data only received back when reading sensor values
-    // Only use blocking and protothreads on reading ADC
-    // Use SPI callback to trigger receive ADC
-
-
-
-    // dma_channel_wait_for_finish_blocking(dma.dma_rx);
-    // deselectADC();
-
-    // Return the received data
-    // return ((dma.rxbuf[1] << 8) | dma.rxbuf[0]);
+    PT_END(&send_pt);    
 }
 
 
@@ -87,6 +81,12 @@ void ADS868X::sendCommand(Commands command, Registers address, uint16_t data)
 static struct pt readADC_pt;
 int ADS868X::updateADC()
 {
+    // Currently Handling a task, wait until it's done
+    if (dma.isBusy || dma.isChannelBusy())
+    {return;}
+
+
+    dma.isBusy = true;
     sendCommand(Commands::NOP, Registers::NO_OP_REG, 0x0000);
     
     PT_BEGIN(&readADC_pt);
@@ -97,6 +97,7 @@ int ADS868X::updateADC()
 
     response = ((dma.rxbuf[1] << 8) | dma.rxbuf[0]);
     calculateADC(response);
+    dma.isBusy = false;
     PT_END(&readADC_pt); 
 }
 
@@ -158,8 +159,20 @@ double ADS868X::calculateADC(uint16_t buffer)
     }
 
     // Return the scaled value
-    voltage = val * scalefactor;
-    return voltage;
+    voltage[selectedChannel] = val * scalefactor;
+
+
+
+    // Increment to next channel, auto channel sequencing
+    if (auto_chan_sequencing)
+    {
+        selectedChannel += 1;
+        if (selectedChannel < ChanNum)
+        {selectedChannel = 0;}
+    }
+  
+
+    return voltage[selectedChannel];
 }
 
 
@@ -168,14 +181,21 @@ double ADS868X::calculateADC(uint16_t buffer)
 // ------------------------------------------------------------------------
 
 //  In manual mode (MAN_Ch_n), the channel is selected for every sample via a register write
-// void ADS868X::selectChannel(uint8_t channel){
-//     sendCommand(Commands::WRITE_MSBYTE, Registers::RANGE_SEL_REG_7_0 );
-// }
-
-
-void ADS868X::enableAutoSequencing(){
-    sendCommand(Commands::WRITE_MSBYTE, Registers::AUTOSEQUENCING,  0x11111111);
+void ADS868X::selectChannel(uint8_t channel){
+    auto_chan_sequencing = false;
+    sendCommand(Commands::WRITE_MSBYTE, Registers::NO_OP_REG, channel);
+    sendCommand(Commands::WRITE_MSBYTE, Registers::AUTOSEQUENCING,  0x00000000); // Disable Auto Sequencing
 }
+
+// Each bit indicates the enabled status of channels 0-7
+void ADS868X::enableAutoSequencing(uint8_t channels){
+    auto_chan_sequencing = true;
+    sendCommand(Commands::WRITE_MSBYTE, Registers::AUTOSEQUENCING,  channels);
+}
+
+
+
+
 
 
 

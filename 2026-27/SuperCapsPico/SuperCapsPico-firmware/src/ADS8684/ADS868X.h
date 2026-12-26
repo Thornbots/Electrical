@@ -3,6 +3,8 @@
 #include <SPI.h> // Include the SPI library for Arduino
 #include "../spi_dma.hpp"
 
+#define ChanNum 4 // Number of channels, 4 input channels on our ADC
+
 namespace ads868x
 {
 
@@ -78,7 +80,10 @@ namespace ads868x
     {
     public:
         uint16_t response;
-        double voltage;
+        double voltage[ChanNum];
+
+        bool auto_chan_sequencing = false;
+        int selectedChannel = 0;
 
 
 
@@ -86,11 +91,11 @@ namespace ads868x
         ADS868X(SPI_DMA dma, uint8_t cs_pin, Ranges range, References reference, double referenceVoltage);
 
         // Send a generic command
-        void sendCommand(Commands command, Registers address, uint16_t data);
+        int sendCommand(Commands command, Registers address, uint16_t data);
 
         // Channel selection
-        void selectChannel(int channel); // Manually selecting channels
-        void enableAutoSequencing(uint8_t channel);
+        void selectChannel(uint8_t channel); // Manually selecting channels
+        void enableAutoSequencing(uint8_t channels);
         // void enableChannel(uint8_t channel);
 
 

@@ -69,11 +69,14 @@ int txBits = DEFAULT_SIZE;
 
 
 public:
+
+
 // Grab some unused DMA channels
 const int dma_tx = dma_claim_unused_channel(true);
 const int dma_rx = dma_claim_unused_channel(true);
 
 static uint8_t *rxbuf; // Allocated Memory Buffer for receiving data 
+bool isBusy = false;
 // (tx buffer is provided by code that generates the message)
 
 
@@ -85,6 +88,7 @@ SPI_DMA(spi_inst_t* spiChannel, int rx, int csn, int sck, int tx);
 
 // Set SPI send to loopback to DMA receive for testing
 void setLoopback();
+bool isChannelBusy();
 
 // Copy incoming SPI data to buffer
 void handleRX(); 
@@ -285,6 +289,12 @@ int SPI_DMA::sendData(uint8_t* buffer)
     PT_END(&tx_pt);
 }
 
+
+
+bool SPI_DMA::isChannelBusy()
+{
+    return dma_channel_is_busy(dma_tx) | dma_channel_is_busy(dma_rx);
+}
 
 
 
