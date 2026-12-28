@@ -1,7 +1,11 @@
-#include "ADS868X.h" // Include the renamed header file
+#include <stdio.h>
+#include <stdint.h>
 #include "math.h"
-#include "../spi_dma.hpp"
 
+
+
+#include "ADS868X.h" // Include the renamed header file
+#include "../spi_dma.hpp"
 
 // Protothreads
 #include <pico_protothreads1_1_2/brl4_protothreads/pt_cornell_rp2040_v1_1_2.h>

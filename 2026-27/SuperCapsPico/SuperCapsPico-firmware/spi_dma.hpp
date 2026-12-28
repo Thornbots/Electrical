@@ -7,8 +7,9 @@
 
 
 #include "hardware/irq.h"
-#include <hardware/spi.h>
+#include "hardware/spi.h"
 #include "hardware/dma.h"
+
 
 
 
@@ -119,6 +120,23 @@ SPI_DMA::SPI_DMA(spi_inst_t* spiChannel, int rx, int csn, int sck, int tx): spiC
 {
     rxbuf = new uint8_t[DEFAULT_SIZE];
 
+    
+    // Configure SPI
+    spi_init(spiChannel, 1000*1000);
+    gpio_set_function(rx, GPIO_FUNC_SPI);
+    gpio_set_function(csn,   GPIO_FUNC_SIO);
+    gpio_set_function(sck,  GPIO_FUNC_SPI);
+    gpio_set_function(tx, GPIO_FUNC_SPI);
+    gpio_init(csn);
+
+    // Chip select is active-low, so we'll initialise it to a driven-high state
+    gpio_set_dir(csn, GPIO_OUT);
+    gpio_put(csn, 1);
+
+
+
+    
+    // Configure DMA
     #ifdef Debug 
         printf("Configure TX DMA for spiChannel: "); printf((spiChannel == spi0 ? "spi0 \n" : "spi1 \n"));
     #endif

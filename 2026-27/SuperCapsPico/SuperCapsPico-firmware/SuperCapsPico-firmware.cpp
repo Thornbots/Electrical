@@ -1,13 +1,9 @@
 // Standard Libraries
-#include <pico/stdio.h>
-#include <stdlib.h>
+#include <stdio.h>
+#include <stdint.h>
 
-// Protothreads
-#include <pico_protothreads1_1_2/brl4_protothreads/pt_cornell_rp2040_v1_1_2.h>
 
 // RPI PICO libraries
-// #include "pico-sdk-2.3.1/src/host/pico_stdio/include/pico/stdio.h"
-#include "stdio.h"
 #include "pico/stdlib.h"
 #include "pico/binary_info.h"
 #include "hardware/spi.h"
@@ -16,8 +12,8 @@
 
 
 
-#define uint8_t unsigned char
-
+// Protothreads
+#include <pico_protothreads1_1_2/brl4_protothreads/pt_cornell_rp2040_v1_1_2.h>
 
 // Custom Libraries
 #include "spi_dma.hpp"
@@ -26,7 +22,9 @@
 
 
 
-
+// Forward Function Declarations
+void setupInteruptsSPI();
+void loop();
 
 
 
@@ -55,9 +53,16 @@ int main() {
     setupInteruptsSPI();
 
 
+
     // Enable auto sequencing on all pins
-    adc0.enableAutoSequencing(0x11111111); 
-    adc1.enableAutoSequencing(0x11111111); 
+    adc0.enableAutoSequencing(0b11111111); 
+    adc1.enableAutoSequencing(0b11111111); 
+
+    
+
+
+    while(true)
+    {loop();}
 }
 
 
@@ -105,6 +110,15 @@ void loop(){
 
 // Manual SPI interupts
 // (Due to expected function type, the interupt has to be pointing to a function outside the class structue)
+void SPI0_Interupt(){
+    dma0.handleRX();
+}
+
+void SPI1_Interupt(){
+    dma1.handleRX();
+}
+
+
 void setupInteruptsSPI(){
     // SPI-0 RX Interupt 
     irq_set_exclusive_handler(SPI0_IRQ, SPI0_Interupt);
@@ -113,14 +127,4 @@ void setupInteruptsSPI(){
     // SPI-1 RX Interupt
     irq_set_exclusive_handler(SPI1_IRQ, SPI1_Interupt);
     irq_set_enabled(SPI1_IRQ, true);
-}
-
-
-
-void SPI0_Interupt(){
-    dma0.handleRX();
-}
-
-void SPI1_Interupt(){
-    dma1.handleRX();
 }

@@ -47,7 +47,23 @@ pico_enable_stdio_uart(SuperCapsPico-firmware 0)
 pico_enable_stdio_usb(SuperCapsPico-firmware 1)
 
 # Add the standard library to the build
-target_link_libraries(SuperCapsPico-firmware pico_stdlib)
+target_link_libraries(
+        SuperCapsPico-firmware
+        pico_stdlib
+        
+    
+        pico_bootsel_via_double_reset 
+        hardware_pwm
+        hardware_pio 
+        hardware_dma 
+        hardware_adc 
+        hardware_sync
+        hardware_irq
+        hardware_gpio
+        hardware_spi
+        hardware_clocks
+        pico_multicore
+)
 
 # Add the standard include files to the build
 target_include_directories(SuperCapsPico-firmware PRIVATE
