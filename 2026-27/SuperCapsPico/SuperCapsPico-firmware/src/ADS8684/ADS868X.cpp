@@ -83,7 +83,7 @@ int ADS868X::updateADC()
 {
     // Currently Handling a task, wait until it's done
     if (dma.isBusy || dma.isChannelBusy())
-    {return;}
+    {return 0;}
 
 
     dma.isBusy = true;
@@ -100,6 +100,8 @@ int ADS868X::updateADC()
     dma.isBusy = false;
     PT_END(&readADC_pt); 
 }
+
+
 
 
 // Read ADC value and convert it to voltage

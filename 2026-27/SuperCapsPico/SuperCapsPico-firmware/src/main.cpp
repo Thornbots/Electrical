@@ -17,9 +17,12 @@
 // Custom Libraries
 #include "spi_dma.hpp"
 #include "ADS8684/ADS868X.h" // Modified Opensource Library
+#include "MCB-communication.hpp"
 
 
 
+// Communication with Type-C MCB microcontroller
+MCB_SPI mcbCOM{};
 
 
 // SPI DMA interfaces for ADS8137 Objects
@@ -58,8 +61,25 @@ int main() {
 
 
 void loop(){
-    adc0.updateADC();
-    adc1.updateADC();
+
+
+    if (adc0.updateADC() == PT_ENDED) 
+    {
+        // ADC was updated
+        // Send Sensor Reading to MCB
+        int SelectedChannel = (adc0.selectedChannel == 0 ? ChanNum : adc0.selectedChannel - 1); // Last Updated Channel (update adc cycles the index each time it's run, we need to go one back)
+        mcbCOM.reportSensorReading(SelectedChannel, adc0.voltage[SelectedChannel]);
+    }
+    
+    
+    if (adc1.updateADC() == PT_ENDED) 
+    {
+        // ADC was updated
+        // Send Sensor Reading to MCB
+        int SelectedChannel = (adc0.selectedChannel == 0 ? ChanNum : adc0.selectedChannel - 1) + 4; // Last Updated Channel (update adc cycles the index each time it's run, we need to go one back)
+        mcbCOM.reportSensorReading(SelectedChannel, adc0.voltage[SelectedChannel]);
+    }
+
 }
 
 
