@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdint.h>
+
 #include "../spi_dma.hpp"
 
 #define ChanNum 4 // Number of channels, 4 input channels on our ADC

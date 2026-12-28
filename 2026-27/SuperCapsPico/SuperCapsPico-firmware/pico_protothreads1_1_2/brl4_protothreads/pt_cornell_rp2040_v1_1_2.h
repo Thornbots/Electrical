@@ -55,6 +55,10 @@
 #ifndef __PT_H__
 #define __PT_H__
 
+#include "hardware/sync.h"
+#include <cstring>
+#include "stdint.h"
+
 ////////////////////////
 //#include "lc.h"
 ////////////////////////

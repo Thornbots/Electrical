@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "pico/stdlib.h"
+#include <stdint.h>  // For uint16_t
 #include "hardware/uart.h"
 
 

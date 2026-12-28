@@ -1,7 +1,8 @@
 #include <stdio.h>
-#include <stdint.h>
 #include "math.h"
 
+#include "pico/stdlib.h"
+#include <stdint.h>  // For uint16_t
 
 
 #include "ADS868X.h" // Include the renamed header file
