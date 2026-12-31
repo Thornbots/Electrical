@@ -28,6 +28,8 @@ void loop();
 
 
 
+
+
 // Communication with Type-C MCB microcontroller
 MCB_SPI mcbCOM{};
 
@@ -39,8 +41,8 @@ SPI_DMA dma1{spi1, SPI1_RX, SPI1_CSN, SPI1_SCK, SPI1_TX};
 
 // External Analog - Digital Converters
 //ADS868X(SPI_DMA dma, uint8_t cs_pin, Ranges range, References reference, double referenceVoltage);
-ads868x::ADS868X adc0 (dma0, SPI0_CSN, ads868x::pm3Vref, ads868x::External, 2.4);
-ads868x::ADS868X adc1 (dma1, SPI1_CSN, ads868x::pm3Vref, ads868x::External, 2.4);
+ads868x::ADS868X adc0 (&dma0, SPI0_CSN, ads868x::pm3Vref, ads868x::External, 2.4);
+ads868x::ADS868X adc1 (&dma1, SPI1_CSN, ads868x::pm3Vref, ads868x::External, 2.4);
 
 
 
@@ -54,15 +56,15 @@ int main() {
 
 
 
-    // Enable auto sequencing on all pins
+    // Enable auto channel sequencing on all ADCs (cycles between each pin)
     adc0.enableAutoSequencing(0b11111111); 
     adc1.enableAutoSequencing(0b11111111); 
 
     
 
 
-    while(true)
-    {loop();}
+    // while(true)
+    // {loop();}
 }
 
 
@@ -96,6 +98,7 @@ void loop(){
         int SelectedChannel = (adc0.selectedChannel == 0 ? ChanNum : adc0.selectedChannel - 1) + 4; // Last Updated Channel (update adc cycles the index each time it's run, we need to go one back)
         mcbCOM.reportSensorReading(SelectedChannel, adc0.voltage[SelectedChannel]);
     }
+    
 
 }
 

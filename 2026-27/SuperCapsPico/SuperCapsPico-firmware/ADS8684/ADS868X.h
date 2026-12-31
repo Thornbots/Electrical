@@ -1,8 +1,13 @@
 #pragma once
 
 #include <stdint.h>
-
 #include "../spi_dma.hpp"
+
+
+// Protothreads 
+#include <pico_protothreads1_1_2/brl4_protothreads/pt_cornell_rp2040_v1_1_2.h>
+
+
 
 #define ChanNum 4 // Number of channels, 4 input channels on our ADC
 
@@ -89,10 +94,36 @@ namespace ads868x
 
 
         // Constructor: Initializes with Chip Select pin, Range, Reference, and Reference Voltage
-        ADS868X(SPI_DMA dma, uint8_t cs_pin, Ranges range, References reference, double referenceVoltage);
+        ADS868X(SPI_DMA *dma, uint8_t cs_pin, Ranges range, References reference, double referenceVoltage);
+
 
         // Send a generic command
-        int sendCommand(Commands command, Registers address, uint16_t data);
+        struct pt send_pt;
+        PT_THREAD (sendCommand(struct pt *pt, Commands command, Registers address, uint16_t data))
+        {
+            PT_BEGIN(pt);
+            
+            // Wait until channel is available to send the next command!
+            if (dma_channel_is_busy(dma->dma_tx))
+            {PT_WAIT_UNTIL(pt, !dma_channel_is_busy(dma->dma_tx));}
+
+
+            // Prepare the command buffer
+            uint8_t buff[4] = {0};
+            buff[0] = static_cast<uint8_t>(command);
+            buff[1] = static_cast<uint8_t>(address);
+            buff[2] = (data >> 8) & 0xFF;
+            buff[3] = data & 0xFF;
+
+
+            
+            dma->sendData(&(dma->tx_pt),buff);
+
+
+            PT_END(pt);    
+        }
+
+
 
         // Channel selection
         void selectChannel(uint8_t channel); // Manually selecting channels
@@ -112,7 +143,7 @@ namespace ads868x
         Ranges range;
         double referenceVoltage;
 
-        SPI_DMA dma;
+        SPI_DMA* dma;
         
 
         // Select the ADC by pulling CS low

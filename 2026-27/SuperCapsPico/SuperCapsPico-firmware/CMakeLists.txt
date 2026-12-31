@@ -37,7 +37,11 @@ pico_sdk_init()
 
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(SuperCapsPico-firmware SuperCapsPico-firmware.cpp )
+add_executable(SuperCapsPico-firmware
+        SuperCapsPico-firmware.cpp
+        ADS8684/ADS868X.cpp
+        spi_dma.cpp
+)
 
 pico_set_program_name(SuperCapsPico-firmware "SuperCapsPico-firmware")
 pico_set_program_version(SuperCapsPico-firmware "0.1")

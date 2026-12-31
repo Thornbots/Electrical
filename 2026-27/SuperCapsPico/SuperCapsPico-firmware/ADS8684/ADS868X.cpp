@@ -13,12 +13,22 @@
 
 
 
+
+// Manually defining types.. because std int library include isn't working.. apparently?
+typedef unsigned char uint8_t;
+typedef unsigned short uint16_t;
+
+
+
+
+
 using namespace ads868x;
 
 // Main constructor
-ADS868X::ADS868X(SPI_DMA dma, uint8_t cs_pin, Ranges range, References reference, double referenceVoltage)
+ADS868X::ADS868X(SPI_DMA* dma, uint8_t cs_pin, Ranges range, References reference, double referenceVoltage)
     : cs_pin(cs_pin), range(range), reference(reference), referenceVoltage(referenceVoltage), dma(dma)
 {
+    PT_INIT(&send_pt);
 
     // Check for invalid internal reference voltage
     if (reference == References::Internal && referenceVoltage != internalReferenceVoltage)
@@ -47,41 +57,18 @@ ADS868X::ADS868X(SPI_DMA dma, uint8_t cs_pin, Ranges range, References reference
 
     do
     {
-        sendCommand(Commands::WRITE, Registers::RANGE_SEL_REG_7_0, command);
+        sendCommand(&send_pt, Commands::WRITE, Registers::RANGE_SEL_REG_7_0, command);
         sleep_ms(10); // Delay to ensure the command is processed
-        sendCommand(Commands::READ_HWORD, Registers::RANGE_SEL_REG_7_0, 0x0000);
-        sendCommand(Commands::NOP, Registers::NO_OP_REG, 0x0000);
+        sendCommand(&send_pt, Commands::READ_HWORD, Registers::RANGE_SEL_REG_7_0, 0x0000);
+        sendCommand(&send_pt, Commands::NOP, Registers::NO_OP_REG, 0x0000);
         sleep_ms(10);
     } while (command != response);
 
-    sendCommand(Commands::NOP, Registers::NO_OP_REG, 0x0000);
+    sendCommand(&send_pt, Commands::NOP, Registers::NO_OP_REG, 0x0000);
 }
 
 
-// Send a command to the ADC
-static struct pt send_pt;
-int ADS868X::sendCommand(Commands command, Registers address, uint16_t data)
-{
-    PT_BEGIN(&send_pt);
-    
-    if (dma_channel_is_busy(dma.dma_tx))
-    {PT_WAIT_UNTIL(&send_pt, !dma_channel_is_busy(dma.dma_tx));}
 
-
-    // Prepare the command buffer
-    uint8_t buff[4] = {0};
-    buff[0] = static_cast<uint8_t>(command);
-    buff[1] = static_cast<uint8_t>(address);
-    buff[2] = (data >> 8) & 0xFF;
-    buff[3] = data & 0xFF;
-
-
-    
-    dma.sendData(buff);
-
-
-    PT_END(&send_pt);    
-}
 
 
 // Read plain ADC value (16-bit)
@@ -89,22 +76,22 @@ static struct pt readADC_pt;
 int ADS868X::updateADC()
 {
     // Currently Handling a task, wait until it's done
-    if (dma.isBusy || dma.isChannelBusy())
+    if (dma->isBusy || dma->isChannelBusy())
     {return 0;}
 
 
-    dma.isBusy = true;
-    sendCommand(Commands::NOP, Registers::NO_OP_REG, 0x0000);
+    dma->isBusy = true;
+    sendCommand(&send_pt, Commands::NOP, Registers::NO_OP_REG, 0x0000);
     
     PT_BEGIN(&readADC_pt);
 
-    PT_WAIT_UNTIL(&readADC_pt, !dma_channel_is_busy(dma.dma_rx)); // wait until data is being received
-    PT_WAIT_UNTIL(&readADC_pt, dma_channel_is_busy(dma.dma_rx)); // wait until data is finished being received
+    PT_WAIT_UNTIL(&readADC_pt, !dma_channel_is_busy(dma->dma_rx)); // wait until data is being received
+    PT_WAIT_UNTIL(&readADC_pt, dma_channel_is_busy(dma->dma_rx)); // wait until data is finished being received
 
 
-    response = ((dma.rxbuf[1] << 8) | dma.rxbuf[0]);
+    response = ((dma->rxbuf[1] << 8) | dma->rxbuf[0]);
     calculateADC(response);
-    dma.isBusy = false;
+    dma->isBusy = false;
     PT_END(&readADC_pt); 
 }
 
@@ -192,14 +179,14 @@ double ADS868X::calculateADC(uint16_t buffer)
 //  In manual mode (MAN_Ch_n), the channel is selected for every sample via a register write
 void ADS868X::selectChannel(uint8_t channel){
     auto_chan_sequencing = false;
-    sendCommand(Commands::WRITE_MSBYTE, Registers::NO_OP_REG, channel);
-    sendCommand(Commands::WRITE_MSBYTE, Registers::AUTOSEQUENCING,  0x00000000); // Disable Auto Sequencing
+    sendCommand(&send_pt, Commands::WRITE_MSBYTE, Registers::NO_OP_REG, channel);
+    sendCommand(&send_pt, Commands::WRITE_MSBYTE, Registers::AUTOSEQUENCING,  0x00000000); // Disable Auto Sequencing
 }
 
 // Each bit indicates the enabled status of channels 0-7
 void ADS868X::enableAutoSequencing(uint8_t channels){
     auto_chan_sequencing = true;
-    sendCommand(Commands::WRITE_MSBYTE, Registers::AUTOSEQUENCING,  channels);
+    sendCommand(&send_pt, Commands::WRITE_MSBYTE, Registers::AUTOSEQUENCING,  channels);
 }
 
 
