@@ -16,6 +16,9 @@
 
 
 
+#define Debug // Enable Debug Printing
+
+
 
 
 // RPI PICO SPI pinouts
@@ -32,7 +35,6 @@
 
 
 
-#define Debug // Enable Debug Printing
 #define DEFAULT_SIZE 16 // Default RX and TX transfer sizes 
 
 

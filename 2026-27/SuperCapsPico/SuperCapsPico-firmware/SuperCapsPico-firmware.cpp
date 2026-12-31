@@ -28,6 +28,8 @@ void loop();
 
 
 
+#define Debug // Enable Debug Printing
+
 
 
 // Communication with Type-C MCB microcontroller
@@ -123,6 +125,11 @@ void SPI1_Interupt(){
 
 
 void setupInteruptsSPI(){
+
+    #ifdef Debug
+    printf("Setting Up SPI Interupts \n");
+    #endif
+
     // SPI-0 RX Interupt 
     irq_set_exclusive_handler(SPI0_IRQ, SPI0_Interupt);
     irq_set_enabled(SPI0_IRQ, true);

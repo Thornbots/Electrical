@@ -28,6 +28,15 @@ typedef unsigned short uint16_t;
 // Constructor
 SPI_DMA::SPI_DMA(spi_inst_t* spiChannel, int rx, int csn, int sck, int tx): spiChannel(spiChannel), rx(rx), csn(csn), sck(sck), tx(tx)
 {
+    #ifdef Debug
+    printf("Setting Up DMA SPI Interface \n");
+    printf("Rx: %d \n", rx);
+    printf("Tx: %d \n", rx);
+    printf("Rx: %d \n", rx);
+    printf("Rx: %d \n", rx);
+    #endif
+
+
     rxbuf = new uint8_t[DEFAULT_SIZE];
     PT_INIT(&tx_pt);
 
@@ -226,6 +235,11 @@ void SPI_DMA::deselectADC()
 // Setup RPI pico SPI pinouts
 void setupSPI()
 {
+    #ifdef Debug
+    printf("Setting Up SPI");
+    #endif
+
+
     // Setup First SPI interface
     // Enable SPI at 1 MHz and connect to GPIOs
     spi_init(spi0, 1000 * 1000);

@@ -28,6 +28,14 @@ using namespace ads868x;
 ADS868X::ADS868X(SPI_DMA* dma, uint8_t cs_pin, Ranges range, References reference, double referenceVoltage)
     : cs_pin(cs_pin), range(range), reference(reference), referenceVoltage(referenceVoltage), dma(dma)
 {
+    #ifdef Debug
+    printf("Setting Up ADS868X object \n");
+    printf("cs_pin : %d \n", cs_pin);
+    printf("ref voltage : %0.3f \n", referenceVoltage);
+    #endif
+
+
+
     PT_INIT(&send_pt);
 
     // Check for invalid internal reference voltage
@@ -75,19 +83,33 @@ ADS868X::ADS868X(SPI_DMA* dma, uint8_t cs_pin, Ranges range, References referenc
 static struct pt readADC_pt;
 int ADS868X::updateADC()
 {
+
+    #ifdef Debug
+    printf("Updating ADC voltage \n");
+    #endif
+
     // Currently Handling a task, wait until it's done
     if (dma->isBusy || dma->isChannelBusy())
     {return 0;}
 
+    
 
     dma->isBusy = true;
     sendCommand(&send_pt, Commands::NOP, Registers::NO_OP_REG, 0x0000);
+
+    #ifdef Debug
+    printf("Sent ADC voltage request \n");
+    #endif
     
+
     PT_BEGIN(&readADC_pt);
 
     PT_WAIT_UNTIL(&readADC_pt, !dma_channel_is_busy(dma->dma_rx)); // wait until data is being received
     PT_WAIT_UNTIL(&readADC_pt, dma_channel_is_busy(dma->dma_rx)); // wait until data is finished being received
 
+    #ifdef Debug
+    printf("Received ADC voltage response \n");
+    #endif
 
     response = ((dma->rxbuf[1] << 8) | dma->rxbuf[0]);
     calculateADC(response);
@@ -101,6 +123,9 @@ int ADS868X::updateADC()
 // Read ADC value and convert it to voltage
 double ADS868X::calculateADC(uint16_t buffer)
 {
+    #ifdef Debug
+    printf("Calculating ADC voltage reading \n");
+    #endif
     
     double val = static_cast<double>(buffer);
     double scalefactor = 0.0;
@@ -166,6 +191,12 @@ double ADS868X::calculateADC(uint16_t buffer)
         if (selectedChannel < ChanNum)
         {selectedChannel = 0;}
     }
+    
+
+    #ifdef Debug
+    printf("ADC pin %d ", selectedChannel+1);
+    printf("has voltage of %0.5f ", voltage[selectedChannel]);
+    #endif
   
 
     return voltage[selectedChannel];
