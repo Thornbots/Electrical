@@ -577,7 +577,7 @@ struct pt_sem {
 // multi-core safe, but is OK one one core
 // The SAFE versions work across cores, but have more overhead
 
-spin_lock_t * sem_lock ;
+inline spin_lock_t * sem_lock ;
 
 #define PT_SEM_SAFE_INIT(s,c) do{ \
   sem_lock = spin_lock_init(25); \
@@ -610,7 +610,7 @@ spin_lock_t * sem_lock ;
 // a non-counting hardware spinlock to force core-safe signalling
 #define UNLOCKED 0
 #define LOCKED 1
-spin_lock_t * lock_lock ;
+inline spin_lock_t * lock_lock ;
 // general pattern will be to lock lock_lock
 // do specific lock operation (on another spin_lock)
 // unlock lock_lock
@@ -670,8 +670,8 @@ static struct pt pt_sched ;
 static struct pt pt_sched1 ;
 
 // count of defined tasks
-int pt_task_count = 0 ;
-int pt_task_count1 = 0 ;
+inline int pt_task_count = 0 ;
+inline int pt_task_count1 = 0 ;
 
 // The task structure
 struct ptx {
@@ -691,7 +691,7 @@ static struct ptx pt_thread_list1[MAX_THREADS];
 // and the license above
 // add an entry to the thread list
 //struct ptx *pt_add( char (*pf)(struct pt *pt), int rate) {
-int pt_add( char (*pf)(struct pt *pt)) {
+inline int pt_add( char (*pf)(struct pt *pt)) {
 	if (pt_task_count < (MAX_THREADS)) {
         // get the current thread table entry 
 		struct ptx *ptx = &pt_thread_list[pt_task_count];
@@ -711,7 +711,7 @@ int pt_add( char (*pf)(struct pt *pt)) {
 
 // core 1 -- add an entry to the thread list
 //struct ptx *pt_add( char (*pf)(struct pt *pt), int rate) {
-int pt_add1( char (*pf)(struct pt *pt)) {
+inline int pt_add1( char (*pf)(struct pt *pt)) {
 	if (pt_task_count1 < (MAX_THREADS)) {
         // get the current thread table entry 
 		struct ptx *ptx = &pt_thread_list1[pt_task_count1];
@@ -759,7 +759,7 @@ SOFTWARE.
 // choose schedule method
 #define SCHED_ROUND_ROBIN 0
 #define SCHED_RATE 1
-int pt_sched_method = SCHED_ROUND_ROBIN ;
+inline int pt_sched_method = SCHED_ROUND_ROBIN ;
 
 static PT_THREAD (protothread_sched(struct pt *pt))
 {   
@@ -838,8 +838,8 @@ static PT_THREAD (protothread_sched1(struct pt *pt))
 // === serial input thread ================================
 // serial buffers
 #define pt_buffer_size 100
-char pt_serial_in_buffer[pt_buffer_size];
-char pt_serial_out_buffer[pt_buffer_size];
+inline char pt_serial_in_buffer[pt_buffer_size];
+inline char pt_serial_out_buffer[pt_buffer_size];
 // thread pointers
 static struct pt pt_serialin, pt_serialout ;
 // uart
@@ -898,7 +898,7 @@ static PT_THREAD (pt_serialin_polled(struct pt *pt)){
 // ================================================================
 // === serial output thread
 //
-int pt_serialout_polled(struct pt *pt)
+inline int pt_serialout_polled(struct pt *pt)
 {
     static int num_send_chars ;
     PT_BEGIN(pt);
