@@ -123,6 +123,47 @@ namespace ads868x
             PT_END(pt);    
         }
 
+        
+        
+        // Read plain ADC value (16-bit)
+        static struct pt readADC_pt;
+        PT_THREAD (updateADC(struct pt *pt))
+        {
+
+            #ifdef Debug
+            printf("Updating ADC voltage \n");
+            #endif
+
+            // Currently Handling a task, wait until it's done
+            if (dma->isBusy || dma->isChannelBusy())
+            {return 0;}
+
+            
+
+            dma->isBusy = true;
+            sendCommand(&send_pt, Commands::NOP, Registers::NO_OP_REG, 0x0000);
+
+            #ifdef Debug
+            printf("Sent ADC voltage request \n");
+            #endif
+            
+
+            PT_BEGIN(&readADC_pt);
+
+            PT_WAIT_UNTIL(&readADC_pt, !dma_channel_is_busy(dma->dma_rx)); // wait until data is being received
+            PT_WAIT_UNTIL(&readADC_pt, dma_channel_is_busy(dma->dma_rx)); // wait until data is finished being received
+
+            #ifdef Debug
+            printf("Received ADC voltage response \n");
+            #endif
+
+            response = ((dma->rxbuf[1] << 8) | dma->rxbuf[0]);
+            calculateADC(response);
+            dma->isBusy = false;
+            PT_END(&readADC_pt); 
+        }
+
+
 
 
         // Channel selection
