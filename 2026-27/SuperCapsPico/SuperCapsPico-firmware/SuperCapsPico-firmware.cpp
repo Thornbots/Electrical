@@ -84,7 +84,7 @@ int main() {
 void loop(){
 
 
-    if (adc0.updateADC() == PT_ENDED) 
+    if (adc0.updateADC(&adc0.readADC_pt) == PT_ENDED) 
     {
         // ADC was updated
         // Send Sensor Reading to MCB
@@ -93,7 +93,7 @@ void loop(){
     }
     
     
-    if (adc1.updateADC() == PT_ENDED) 
+    if (adc1.updateADC(&adc0.readADC_pt) == PT_ENDED) 
     {
         // ADC was updated
         // Send Sensor Reading to MCB
